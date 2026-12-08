@@ -1,0 +1,165 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidFilter(f) {
+      return f is string && f in ['MAGIC_COLOR', 'ORIGINAL', 'BW', 'GRAYSCALE', 'LIGHTEN'];
+    }
+
+    function isValidPdfQuality(q) {
+      return q is string && q in ['HIGH', 'STANDARD', 'COMPACT'];
+    }
+
+    function isValidDocType(t) {
+      return t is string && t in ['DOCUMENT', 'ID_CARD', 'RECEIPT', 'PDF_IMPORT'];
+    }
+
+    function isValidSyncStatus(s) {
+      return s is string && s in ['SYNCED', 'LOCAL'];
+    }
+
+    function isValidUserSettings(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 150)) &&
+             isValidFilter(data.defaultFilter) &&
+             isValidPdfQuality(data.defaultPdfQuality) &&
+             data.autoCropEnabled is bool;
+    }
+
+    function isValidScannedDocument(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             isValidDocType(data.docType) &&
+             data.folder is string && data.folder.size() >= 1 && data.folder.size() <= 40 &&
+             data.pageCount is int && data.pageCount >= 0 && data.pageCount <= 100 &&
+             (!('thumbnailBase64' in data) || (data.thumbnailBase64 is string && data.thumbnailBase64.size() <= 150000)) &&
+             (!('extractedText' in data) || (data.extractedText is string && data.extractedText.size() <= 30000)) &&
+             isValidSyncStatus(data.syncStatus);
+    }
+
+    function isValidScannedPage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidId(data.documentId) &&
+             data.pageIndex is int && data.pageIndex >= 0 && data.pageIndex <= 200 &&
+             isValidFilter(data.filterMode) &&
+             data.rotationDegrees is int && data.rotationDegrees in [0, 90, 180, 270] &&
+             data.imageBase64 is string && data.imageBase64.size() >= 1 && data.imageBase64.size() <= 550000;
+    }
+
+    // 1. User Settings & Profile
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'defaultFilter', 'defaultPdfQuality', 'autoCropEnabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'defaultFilter', 'defaultPdfQuality', 'autoCropEnabled', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserSettings(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserSettings(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['defaultFilter', 'defaultPdfQuality', 'autoCropEnabled', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'defaultFilter', 'defaultPdfQuality', 'autoCropEnabled', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 2. Scanned Documents Subcollection
+      match /documents/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(docId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'title', 'docType', 'folder', 'pageCount', 'syncStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'docType', 'folder', 'pageCount', 'thumbnailBase64', 'extractedText', 'syncStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidScannedDocument(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(docId) &&
+                         isValidScannedDocument(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'folder', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['pageCount', 'thumbnailBase64', 'syncStatus', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['extractedText', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'docType', 'folder', 'pageCount', 'thumbnailBase64', 'extractedText', 'syncStatus', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(docId);
+
+        // 3. Scanned Pages Subcollection
+        match /pages/{pageId} {
+          allow get: if isOwner(userId) && isValidId(docId) && isValidId(pageId);
+          allow list: if isOwner(userId) && isValidId(docId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(docId) &&
+                           isValidId(pageId) &&
+                           incoming().userId == userId &&
+                           incoming().documentId == docId &&
+                           incoming().keys().hasAll(['userId', 'documentId', 'pageIndex', 'filterMode', 'rotationDegrees', 'imageBase64', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'documentId', 'pageIndex', 'filterMode', 'rotationDegrees', 'imageBase64', 'createdAt', 'updatedAt']) &&
+                           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                           incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                           isValidScannedPage(incoming()) &&
+                           existsAfter(/databases/$(database)/documents/users/$(userId)/documents/$(docId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(docId) &&
+                           isValidId(pageId) &&
+                           isValidScannedPage(incoming()) &&
+                           incoming().userId == existing().userId &&
+                           incoming().documentId == existing().documentId &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['pageIndex', 'filterMode', 'rotationDegrees', 'imageBase64', 'updatedAt']);
+
+          allow delete: if isOwner(userId) && isValidId(docId) && isValidId(pageId);
+        }
+      }
+    }
+  }
+}

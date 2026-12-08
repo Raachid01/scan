@@ -1,0 +1,183 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User profile and scanner preferences synced across devices.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name from Google Sign-In."
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address."
+        },
+        "defaultFilter": {
+          "type": "string",
+          "enum": ["MAGIC_COLOR", "ORIGINAL", "BW", "GRAYSCALE", "LIGHTEN"],
+          "description": "Default document enhancement filter."
+        },
+        "defaultPdfQuality": {
+          "type": "string",
+          "enum": ["HIGH", "STANDARD", "COMPACT"],
+          "description": "Default PDF export resolution preset."
+        },
+        "autoCropEnabled": {
+          "type": "boolean",
+          "description": "Whether automatic edge cropping runs automatically after capture."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user settings were created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user settings were last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "defaultFilter",
+        "defaultPdfQuality",
+        "autoCropEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScannedDocument": {
+      "title": "ScannedDocument",
+      "description": "A scanned multi-page document or ID card synced to the user's Google account.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Document title."
+        },
+        "docType": {
+          "type": "string",
+          "enum": ["DOCUMENT", "ID_CARD", "RECEIPT", "PDF_IMPORT"],
+          "description": "Type of scanned document."
+        },
+        "folder": {
+          "type": "string",
+          "description": "Folder/category name."
+        },
+        "pageCount": {
+          "type": "integer",
+          "description": "Number of pages in the document."
+        },
+        "thumbnailBase64": {
+          "type": "string",
+          "description": "Compressed JPEG thumbnail of page 1 encoded as base64."
+        },
+        "extractedText": {
+          "type": "string",
+          "description": "Extracted or annotated text content for the document."
+        },
+        "syncStatus": {
+          "type": "string",
+          "enum": ["SYNCED", "LOCAL"],
+          "description": "Cloud sync status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "docType",
+        "folder",
+        "pageCount",
+        "syncStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScannedPage": {
+      "title": "ScannedPage",
+      "description": "Individual cropped and enhanced page belonging to a ScannedDocument.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Parent ScannedDocument ID."
+        },
+        "pageIndex": {
+          "type": "integer",
+          "description": "Zero-based order index of the page."
+        },
+        "filterMode": {
+          "type": "string",
+          "enum": ["MAGIC_COLOR", "ORIGINAL", "BW", "GRAYSCALE", "LIGHTEN"],
+          "description": "Active enhancement filter."
+        },
+        "rotationDegrees": {
+          "type": "integer",
+          "description": "Clockwise rotation in degrees (0, 90, 180, 270)."
+        },
+        "imageBase64": {
+          "type": "string",
+          "description": "Compressed JPEG of the cropped page encoded as base64."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of page creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last page modification."
+        }
+      },
+      "required": [
+        "userId",
+        "documentId",
+        "pageIndex",
+        "filterMode",
+        "rotationDegrees",
+        "imageBase64",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Per-user scanner preferences and Google account profile."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/ScannedDocument" },
+      "description": "User's scanned PDF documents synced across devices."
+    },
+    "/users/{userId}/documents/{docId}/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/ScannedPage" },
+      "description": "Pages inside a scanned document."
+    }
+  }
+}
