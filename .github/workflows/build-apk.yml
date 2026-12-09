@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -23,9 +26,13 @@ jobs:
         run: |
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           SDKMGR="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          echo "Using sdkmanager: $SDKMGR"
-          yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
-          "$SDKMGR" "platforms;android-36.1" "build-tools;36.0.0" || "$SDKMGR" "platforms;android-36" "build-tools;36.0.0" || true
+          mkdir -p "$SDK_ROOT/licenses"
+          printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n" > "$SDK_ROOT/licenses/android-sdk-license"
+          set +o pipefail
+          yes | "$SDKMGR" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+          set -o pipefail
+          "$SDKMGR" --sdk_root="$SDK_ROOT" "platforms;android-36.1" "build-tools;36.0.0" || "$SDKMGR" --sdk_root="$SDK_ROOT" "platforms;android-36" "build-tools;36.0.0"
+          ls -la "$SDK_ROOT/platforms"
 
       - name: Ensure debug keystore & check config
         run: |
@@ -42,7 +49,7 @@ jobs:
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
-          ls -la app/google-services.json || echo "WARNING: app/google-services.json missing"
+          ls -la debug.keystore app/google-services.json || true
 
       - name: Setup Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
@@ -50,11 +57,31 @@ jobs:
           gradle-version: "9.3.1"
 
       - name: Build Debug APK
-        run: gradle :app:assembleDebug --no-daemon --no-configuration-cache --console=plain
+        run: |
+          set +e
+          gradle :app:assembleDebug --no-daemon --no-configuration-cache --console=plain > build.log 2>&1
+          STATUS=$?
+          set -e
+          cat build.log
+          if [ $STATUS -ne 0 ]; then
+            echo "===== FAILURE SUMMARY ====="
+            grep -E "^(e: |FAILURE:|\* What went wrong:|> .*|Caused by:|Execution failed)" build.log | tail -n 30 || tail -n 30 build.log
+            exit $STATUS
+          fi
 
-      - name: Upload ScanPDF APK
+      - name: Rename APK for Release
+        run: cp app/build/outputs/apk/debug/app-debug.apk ScanPDF.apk
+
+      - name: Upload ScanPDF APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ScanPDF-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ScanPDF.apk
           if-no-files-found: error
+
+      - name: Publish Direct APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: ScanPDF APK v1.0.${{ github.run_number }}
+          files: ScanPDF.apk
