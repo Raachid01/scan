@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.example.R
 import java.io.File
 
 object PdfExportHelper {
@@ -20,7 +21,7 @@ object PdfExportHelper {
             putExtra(Intent.EXTRA_SUBJECT, title)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        val chooser = Intent.createChooser(intent, "مشاركة ملف PDF")
+        val chooser = Intent.createChooser(intent, context.getString(R.string.share_pdf_chooser))
         chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(chooser)
     }

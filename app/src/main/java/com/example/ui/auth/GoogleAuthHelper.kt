@@ -76,7 +76,7 @@ fun onGoogleSignInClicked(
     val clientId = try {
         context.getString(R.string.default_web_client_id)
     } catch (_: Exception) {
-        onAuthError("تعذر العثور على إعدادات تسجيل الدخول بحساب جوجل")
+        onAuthError(context.getString(R.string.error_google_config_missing))
         return
     }
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
@@ -93,14 +93,14 @@ fun onGoogleSignInClicked(
                 Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
                 onAuthSuccess()
             } else {
-                onAuthError("نوع بيانات الاعتماد غير متوقع")
+                onAuthError(context.getString(R.string.error_unexpected_credential))
             }
         } catch (e: GetCredentialCancellationException) {
             Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             onAuthCancelled()
         } catch (e: Exception) {
             Log.e(TAG, "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "فشل تسجيل الدخول بحساب جوجل")
+            onAuthError(e.localizedMessage ?: context.getString(R.string.error_google_sign_in_failed))
         }
     }
 }

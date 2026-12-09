@@ -2,9 +2,26 @@
     <string name="app_name">ScanPDF</string>
     <string name="auth_title">ماسح المستندات الذكي PDF</string>
     <string name="auth_subtitle">حوّل الصور والمستندات إلى ملفات PDF عالية الجودة مع قص الحواف تلقائياً ومزامنة سحابية آمنة مع حسابك في جوجل.</string>
+    <string name="auth_feature_crop_title">قص الحواف تلقائياً بدقة عالية</string>
+    <string name="auth_feature_crop_desc">تصحيح المنظور وتعديل الزوايا بالذكاء الهندسي</string>
+    <string name="auth_feature_filter_title">فلاتر تحسين احترافية</string>
+    <string name="auth_feature_filter_desc">ألوان سحرية، أبيض وأسود نقي، وتوضيح النصوص</string>
+    <string name="auth_feature_pdf_title">تحويل ودمج PDF فوري</string>
+    <string name="auth_feature_pdf_desc">إنشاء ملفات A4 متعددة الصفحات ومشاركتها بسهولة</string>
+    <string name="auth_feature_cloud_title">مزامنة سحابية مع جوجل</string>
+    <string name="auth_feature_cloud_desc">حفظ مستنداتك والوصول إليها بأمان من أي جهاز</string>
+    <string name="auth_checking">جاري التحقق...</string>
+    <string name="auth_signing_in">جاري تسجيل الدخول...</string>
     <string name="sign_in_with_google">تسجيل الدخول بحساب جوجل</string>
     <string name="sign_out">تسجيل الخروج</string>
+
+    <string name="error_google_config_missing">تعذر العثور على إعدادات تسجيل الدخول بحساب جوجل</string>
+    <string name="error_unexpected_credential">نوع بيانات الاعتماد غير متوقع</string>
+    <string name="error_google_sign_in_failed">فشل تسجيل الدخول بحساب جوجل</string>
+
     <string name="search_hint">ابحث في المستندات...</string>
+    <string name="clear_search">مسح البحث</string>
+    <string name="clear">مسح</string>
     <string name="recents">الأخيرة</string>
     <string name="view_all">عرض الكل</string>
     <string name="smart_scan">مسح ذكي</string>
@@ -15,21 +32,90 @@
     <string name="merge_pdf">دمج PDF</string>
     <string name="notes_text">ملاحظات النص</string>
     <string name="all_tools">الكل</string>
+
     <string name="nav_home">الرئيسية</string>
     <string name="nav_files">الملفات</string>
     <string name="nav_tools">الأدوات</string>
     <string name="nav_me">حسابي</string>
+
     <string name="action_view">عرض</string>
     <string name="action_pdf">تصدير PDF</string>
     <string name="action_share">مشاركة</string>
     <string name="action_save_device">حفظ بالجهاز</string>
     <string name="cloud_synced">متزامن مع جوجل</string>
     <string name="cloud_syncing">جاري المزامنة...</string>
+
+    <string name="preparing_pdf">جاري تجهيز ملف PDF عالي الجودة...</string>
+    <string name="error_pdf_create_failed">تعذر إنشاء PDF</string>
+    <string name="share_pdf_chooser">مشاركة ملف PDF</string>
+
+    <string name="default_merged_pdf_title">PDF مدمج</string>
+    <string name="default_merged_doc_title">مستند مدمج</string>
+    <string name="default_merged_pdf_full_title">ملف PDF مدمج</string>
+    <string name="cancel_selection">إلغاء التحديد</string>
+    <string name="selected_count">تم تحديد %1$d</string>
+    <string name="selected_short">%1$d محدد</string>
+    <string name="delete">حذف</string>
+    <string name="merge_dialog_title">دمج المستندات في ملف PDF</string>
+    <string name="merged_file_name_label">اسم الملف المدمج</string>
+    <string name="merge_and_save">دمج وحفظ</string>
+    <string name="cancel">إلغاء</string>
+    <string name="select_document">تحديد المستند</string>
+    <string name="empty_docs_title">لا توجد مستندات ممسوحة بعد</string>
+    <string name="empty_docs_desc">التقط صورة بالكاميرا أو استورد صوراً من المعرض لتحويلها إلى PDF مع قص الحواف تلقائياً.</string>
+    <string name="scan_now">مسح الآن</string>
+
+    <string name="files_screen_title">ملفات PDF والمستندات</string>
+    <string name="folder_all">الكل</string>
+    <string name="folder_id_cards">بطاقات الهوية</string>
+    <string name="folder_work">العمل</string>
+    <string name="folder_personal">شخصي</string>
+    <string name="no_matching_files">لا توجد ملفات مطابقة</string>
+    <string name="merge_selected_title">دمج المستندات المحددة</string>
+    <string name="new_pdf_name_label">اسم ملف PDF الجديد</string>
+    <string name="merge_now">دمج الآن</string>
+
+    <string name="tools_screen_title">أدوات المسح و PDF</string>
+    <string name="tools_screen_subtitle">معالجة عالية الجودة مع قص الحواف التلقائي والمزامنة السحابية</string>
+    <string name="tool_images_to_pdf_title">تحويل الصور إلى PDF</string>
+    <string name="tool_images_to_pdf_desc">استيراد صورة أو عدة صور من المعرض مع قص الحواف تلقائياً</string>
+    <string name="tool_smart_scan_title">المسح الذكي بالكاميرا</string>
+    <string name="tool_smart_scan_desc">التقاط مباشر مع اكتشاف حواف الورقة وتصحيح المنظور</string>
+    <string name="tool_id_card_title">مسح بطاقة الهوية (وجهين في صفحة A4)</string>
+    <string name="tool_id_card_desc">دمج الوجه الأمامي والخلفي للبطاقة في ملف PDF مرتب</string>
+    <string name="tool_batch_scan_title">المسح المتعدد (Batch Scan)</string>
+    <string name="tool_batch_scan_desc">مسح عدة صفحات متتالية وتجميعها في ملف PDF واحد</string>
+    <string name="tool_merge_pdf_title">دمج ملفات PDF</string>
+    <string name="tool_merge_pdf_desc">اختر مستندين أو أكثر من مكتبة الملفات لدمجها في ملف واحد</string>
+    <string name="tool_google_sync_title">مزامنة الملفات مع جوجل</string>
+    <string name="tool_google_sync_desc">تحديث ومزامنة جميع مستنداتك مع حسابك السحابي في جوجل</string>
+
+    <string name="me_screen_title">حسابي والمزامنة</string>
+    <string name="synced_stats">%1$d مستند • %2$d صفحة متزامنة</string>
+    <string name="sync_now_button">مزامنة الملفات مع جوجل الآن</string>
+    <string name="auto_crop_setting_title">قص الحواف تلقائياً</string>
+    <string name="auto_crop_setting_desc">تحديد زوايا المستند فور التصوير أو الاستيراد</string>
+    <string name="default_filter_setting_title">الفلتر الافتراضي للمسح</string>
+    <string name="default_pdf_quality_setting_title">جودة تصدير PDF الافتراضية</string>
+    <string name="app_language_setting_title">لغة التطبيق</string>
+    <string name="app_language_setting_desc">اختر لغة واجهة التطبيق</string>
+
     <string name="crop_title">قص الحواف تلقائياً</string>
     <string name="auto_detect">اكتشاف تلقائي</string>
     <string name="full_frame">كامل الصورة</string>
     <string name="rotate_90">تدوير</string>
     <string name="apply_crop">قص وتحسين</string>
+    <string name="enhance_and_save_pdf">تحسين وحفظ PDF (%1$d صفحة)</string>
+    <string name="cropping_enhancing">جاري قص الحواف وتحسين الجودة...</string>
+    <string name="cropped_preview_cd">معاينة المستند المقصوص</string>
+    <string name="page_number">صفحة %1$d</string>
+    <string name="add_page">إضافة صفحة</string>
+    <string name="crop_image_cd">صورة المستند للقص</string>
+    <string name="pdf_file_name_label">اسم ملف PDF</string>
+    <string name="edit_crop">تعديل القص</string>
+    <string name="save_and_sync_pdf">حفظ ومزامنة PDF</string>
+    <string name="default_id_card_prefix">بطاقة هوية</string>
+
     <string name="filter_magic_color">ألوان سحرية</string>
     <string name="filter_original">الأصلي</string>
     <string name="filter_bw">أبيض وأسود</string>
@@ -38,8 +124,69 @@
     <string name="quality_high">جودة عالية (300 DPI)</string>
     <string name="quality_standard">جودة متوسطة</string>
     <string name="quality_compact">حجم مضغوط</string>
+    <string name="quality_high_short">عالية 300 DPI</string>
+    <string name="quality_standard_short">متوسطة</string>
+    <string name="quality_compact_short">مضغوطة</string>
+
     <string name="camera_permission_title">صلاحية الكاميرا مطلوبة</string>
     <string name="camera_permission_desc">اسمح بالوصول للكاميرا لمسح المستندات وقص الحواف تلقائياً، أو استورد الصور من المعرض.</string>
     <string name="grant_permission">منح الصلاحية</string>
     <string name="pick_from_gallery">استيراد من المعرض</string>
+    <string name="camera_init_error">تعذر تشغيل الكاميرا على هذا الجهاز، يمكنك استيراد الصور من المعرض.</string>
+    <string name="back">رجوع</string>
+    <string name="flash">الفلاش</string>
+    <string name="grid">الشبكة</string>
+    <string name="mode_document">مستند</string>
+    <string name="gallery">المعرض</string>
+    <string name="next_count">التالي (%1$d)</string>
+
+    <string name="pdf_saved_to_device">تم حفظ ملف PDF على الجهاز بنجاح</string>
+    <string name="save_file_failed">فشل حفظ الملف</string>
+    <string name="pages_synced_count">%1$d صفحة • متزامن</string>
+    <string name="rename_cd">تعديل الاسم</string>
+    <string name="notes_cd">ملاحظات النص</string>
+    <string name="delete_cd">حذف</string>
+    <string name="rotate_cd">تدوير</string>
+    <string name="delete_page_cd">حذف الصفحة</string>
+    <string name="capture_page">تصوير صفحة</string>
+    <string name="add_pages">إضافة صور</string>
+    <string name="preview_export_pdf">معاينة وتصدير PDF</string>
+    <string name="error_create_pdf_file">تعذر إنشاء ملف PDF</string>
+    <string name="share_pdf_failed">تعذر مشاركة PDF</string>
+    <string name="rename_doc_title">تغيير اسم المستند</string>
+    <string name="new_name_label">الاسم الجديد</string>
+    <string name="save">حفظ</string>
+    <string name="doc_notes_title">ملاحظات ونص المستند</string>
+    <string name="doc_notes_hint">أضف ملاحظات أو نصوصاً للمستند</string>
+    <string name="delete_doc_title">حذف المستند</string>
+    <string name="delete_doc_confirm">هل تريد حذف \"%1$s\" نهائياً من الجهاز والسحابة؟</string>
+    <string name="close_preview_cd">إغلاق المعاينة</string>
+    <string name="pages_ready_share">%1$d صفحة • جاهز للمشاركة والحفظ</string>
+    <string name="pdf_page_cd">PDF صفحة %1$d</string>
+
+    <string name="error_load_docs">تعذر تحميل المستندات</string>
+    <string name="error_read_images">تعذر قراءة الصور المختارة</string>
+    <string name="error_process_captured_image">تعذر معالجة الصورة الملتقطة</string>
+    <string name="toast_saved_synced">تم حفظ المستند ومزامنته مع حساب جوجل</string>
+    <string name="error_save_sync">فشل الحفظ والمزامنة</string>
+    <string name="error_load_pages">تعذر تحميل الصفحات</string>
+    <string name="error_no_valid_pages">لا توجد صفحات صالحة لإنشاء ملف PDF</string>
+    <string name="toast_doc_renamed">تم تحديث اسم المستند</string>
+    <string name="error_rename_doc">تعذر تحديث الاسم</string>
+    <string name="toast_notes_saved">تم حفظ الملاحظات النصية ومزامنتها</string>
+    <string name="error_save_notes">تعذر حفظ النص</string>
+    <string name="toast_page_rotated">تم تدوير الصفحة ومزامنتها</string>
+    <string name="error_rotate_page">تعذر تدوير الصفحة</string>
+    <string name="error_cannot_delete_last_page">لا يمكن حذف الصفحة الوحيدة. يمكنك حذف المستند بالكامل.</string>
+    <string name="toast_page_deleted">تم حذف الصفحة</string>
+    <string name="error_delete_page">تعذر حذف الصفحة</string>
+    <string name="toast_doc_deleted">تم حذف المستند</string>
+    <string name="error_delete_doc">تعذر حذف المستند</string>
+    <string name="toast_selected_deleted">تم حذف المستندات المحددة</string>
+    <string name="error_select_two_to_merge">اختر مستندين على الأقل للدمج</string>
+    <string name="toast_merged_created">تم دمج المستندات في ملف PDF جديد</string>
+    <string name="error_merge_failed">تعذر الدمج</string>
+    <string name="toast_settings_saved">تم حفظ الإعدادات ومزامنتها</string>
+    <string name="error_save_settings">تعذر حفظ الإعدادات</string>
+    <string name="toast_cloud_synced_count">تمت المزامنة مع حساب جوجل (%1$d مستند)</string>
 </resources>

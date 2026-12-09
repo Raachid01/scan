@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -22,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.Crop
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Sync
@@ -40,10 +43,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +59,8 @@ import com.example.model.PdfQuality
 import com.example.model.ScannedDocument
 import com.example.model.UiState
 import com.example.model.UserSettings
+import com.example.ui.theme.AppLanguage
+import com.example.ui.theme.AppLocaleManager
 import com.example.ui.theme.CloudBlue
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.PdfCoral
@@ -71,6 +78,8 @@ fun MeScreen(
     onSignOutClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val activeLanguage = remember { AppLocaleManager.getActiveLanguage(context) }
     val activeFilter = FilterMode.fromRaw(userSettings?.defaultFilter)
     val activeQuality = PdfQuality.fromRaw(userSettings?.defaultPdfQuality)
     val autoCrop = userSettings?.autoCropEnabled ?: true
@@ -87,7 +96,7 @@ fun MeScreen(
     ) {
         item {
             Text(
-                text = "حسابي والمزامنة",
+                text = stringResource(R.string.me_screen_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
@@ -141,7 +150,7 @@ fun MeScreen(
                                 )
                                 Spacer(Modifier.width(4.dp))
                                 Text(
-                                    text = "${docs.size} مستند • $totalPages صفحة متزامنة",
+                                    text = stringResource(R.string.synced_stats, docs.size, totalPages),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = CloudBlue
                                 )
@@ -164,7 +173,7 @@ fun MeScreen(
                         Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = if (isSyncing) stringResource(R.string.cloud_syncing) else "مزامنة الملفات مع جوجل الآن",
+                            text = if (isSyncing) stringResource(R.string.cloud_syncing) else stringResource(R.string.sync_now_button),
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
@@ -195,9 +204,9 @@ fun MeScreen(
                             Icon(Icons.Rounded.Crop, contentDescription = null, tint = EmeraldPrimary)
                             Spacer(Modifier.width(10.dp))
                             Column {
-                                Text("قص الحواف تلقائياً", style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(R.string.auto_crop_setting_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "تحديد زوايا المستند فور التصوير أو الاستيراد",
+                                    stringResource(R.string.auto_crop_setting_desc),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -218,17 +227,19 @@ fun MeScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, tint = EmeraldPrimary)
                             Spacer(Modifier.width(8.dp))
-                            Text("الفلتر الافتراضي للمسح", style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.default_filter_setting_title), style = MaterialTheme.typography.titleSmall)
                         }
                         Spacer(Modifier.height(8.dp))
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             listOf(
-                                FilterMode.MAGIC_COLOR to "ألوان سحرية",
-                                FilterMode.BW to "أبيض وأسود",
-                                FilterMode.ORIGINAL to "الأصلي"
+                                FilterMode.MAGIC_COLOR to stringResource(R.string.filter_magic_color),
+                                FilterMode.BW to stringResource(R.string.filter_bw),
+                                FilterMode.ORIGINAL to stringResource(R.string.filter_original)
                             ).forEach { (mode, label) ->
                                 FilterChip(
                                     selected = activeFilter == mode,
@@ -249,17 +260,19 @@ fun MeScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, tint = PdfCoral)
                             Spacer(Modifier.width(8.dp))
-                            Text("جودة تصدير PDF الافتراضية", style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.default_pdf_quality_setting_title), style = MaterialTheme.typography.titleSmall)
                         }
                         Spacer(Modifier.height(8.dp))
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             listOf(
-                                PdfQuality.HIGH to "عالية 300 DPI",
-                                PdfQuality.STANDARD to "متوسطة",
-                                PdfQuality.COMPACT to "مضغوطة"
+                                PdfQuality.HIGH to stringResource(R.string.quality_high_short),
+                                PdfQuality.STANDARD to stringResource(R.string.quality_standard_short),
+                                PdfQuality.COMPACT to stringResource(R.string.quality_compact_short)
                             ).forEach { (quality, label) ->
                                 FilterChip(
                                     selected = activeQuality == quality,
@@ -269,6 +282,43 @@ fun MeScreen(
                                         selectedContainerColor = EmeraldPrimary.copy(alpha = 0.2f),
                                         selectedLabelColor = EmeraldPrimary
                                     )
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Language, contentDescription = null, tint = CloudBlue)
+                            Spacer(Modifier.width(8.dp))
+                            Column {
+                                Text(stringResource(R.string.app_language_setting_title), style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    stringResource(R.string.app_language_setting_desc),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AppLanguage.entries.forEach { language ->
+                                FilterChip(
+                                    selected = activeLanguage == language,
+                                    onClick = { AppLocaleManager.setLanguage(context, language) },
+                                    label = { Text(language.nativeLabel) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = CloudBlue.copy(alpha = 0.22f),
+                                        selectedLabelColor = CloudBlue
+                                    ),
+                                    modifier = Modifier.testTag("lang_chip_${language.code}")
                                 )
                             }
                         }

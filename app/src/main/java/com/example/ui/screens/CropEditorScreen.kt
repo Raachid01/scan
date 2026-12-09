@@ -49,26 +49,31 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -106,9 +111,10 @@ fun CropEditorScreen(
     }
 
     val activeItem = draftState.items.getOrNull(draftState.activeIndex)
-    val defaultName = remember(draftState.docType) {
+    val idCardPrefix = stringResource(R.string.default_id_card_prefix)
+    val defaultName = remember(draftState.docType, idCardPrefix) {
         val stamp = SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.US).format(Date())
-        if (draftState.docType == DocType.ID_CARD) "بطاقة هوية $stamp" else "ScanPDF $stamp"
+        if (draftState.docType == DocType.ID_CARD) "$idCardPrefix $stamp" else "ScanPDF $stamp"
     }
     var docTitle by remember(defaultName) { mutableStateOf(defaultName) }
     var selectedFolder by remember { mutableStateOf("All") }
@@ -156,11 +162,11 @@ fun CropEditorScreen(
                         }
                     }
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "رجوع", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White)
                 }
                 Text(
                     text = if (draftState.isInFilterReview) {
-                        "تحسين وحفظ PDF (${draftState.items.size} صفحة)"
+                        stringResource(R.string.enhance_and_save_pdf, draftState.items.size)
                     } else {
                         stringResource(R.string.crop_title)
                     },
@@ -206,7 +212,7 @@ fun CropEditorScreen(
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), color = EmeraldPrimary)
                             Spacer(Modifier.width(10.dp))
-                            Text("جاري قص الحواف وتحسين الجودة...", color = Color.White)
+                            Text(stringResource(R.string.cropping_enhancing), color = Color.White)
                         }
                     }
                 }
@@ -265,6 +271,7 @@ fun CropEditorScreen(
         } else {
             // Filter & Save PDF Review Mode
             val previewBmp = activeItem.filteredBitmap ?: activeItem.croppedBitmap ?: activeItem.sourceBitmap
+            val previewImageBmp = remember(previewBmp) { previewBmp.asImageBitmap() }
 
             Box(
                 modifier = Modifier
@@ -274,8 +281,8 @@ fun CropEditorScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Image(
-                    bitmap = previewBmp.asImageBitmap(),
-                    contentDescription = "معاينة المستند المقصوص",
+                    bitmap = previewImageBmp,
+                    contentDescription = stringResource(R.string.cropped_preview_cd),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
@@ -317,7 +324,7 @@ fun CropEditorScreen(
                             ) {
                                 Image(
                                     bitmap = thumb.asImageBitmap(),
-                                    contentDescription = "صفحة ${idx + 1}",
+                                    contentDescription = stringResource(R.string.page_number, idx + 1),
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -339,7 +346,7 @@ fun CropEditorScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.AddPhotoAlternate,
-                                    contentDescription = "إضافة صفحة",
+                                    contentDescription = stringResource(R.string.add_page),
                                     tint = EmeraldPrimary
                                 )
                             }
@@ -373,7 +380,7 @@ fun CropEditorScreen(
                         OutlinedTextField(
                             value = docTitle,
                             onValueChange = { docTitle = it },
-                            label = { Text("اسم ملف PDF") },
+                            label = { Text(stringResource(R.string.pdf_file_name_label)) },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -393,7 +400,7 @@ fun CropEditorScreen(
                                 .weight(0.38f)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text("تعديل القص", style = MaterialTheme.typography.labelLarge)
+                                Text(stringResource(R.string.edit_crop), style = MaterialTheme.typography.labelLarge)
                             }
                         }
 
@@ -410,7 +417,7 @@ fun CropEditorScreen(
                             Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF04211A))
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = "حفظ ومزامنة PDF",
+                                text = stringResource(R.string.save_and_sync_pdf),
                                 color = Color(0xFF04211A),
                                 fontWeight = FontWeight.Bold
                             )
@@ -449,11 +456,22 @@ private fun PerspectiveCornerEditor(
 ) {
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
     var activeHandleIndex by remember { mutableIntStateOf(-1) }
+    var localCorners by remember(bitmap) { mutableStateOf(corners) }
+
+    LaunchedEffect(corners, activeHandleIndex) {
+        if (activeHandleIndex == -1) {
+            localCorners = corners
+        }
+    }
+
+    val currentCorners by rememberUpdatedState(localCorners)
+    val currentOnCornersChange by rememberUpdatedState(onCornersChange)
+    val cachedImageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
 
     // Compute exact rendered image rect inside Box (ContentScale.Fit)
     val imgRect = remember(boxSize, bitmap.width, bitmap.height) {
         if (boxSize.width <= 0 || boxSize.height <= 0) {
-            androidx.compose.ui.geometry.Rect.Zero
+            Rect.Zero
         } else {
             val scale = min(
                 boxSize.width.toFloat() / bitmap.width.toFloat(),
@@ -463,7 +481,7 @@ private fun PerspectiveCornerEditor(
             val drawH = bitmap.height * scale
             val left = (boxSize.width - drawW) * 0.5f
             val top = (boxSize.height - drawH) * 0.5f
-            androidx.compose.ui.geometry.Rect(left, top, left + drawW, top + drawH)
+            Rect(left, top, left + drawW, top + drawH)
         }
     }
 
@@ -471,15 +489,15 @@ private fun PerspectiveCornerEditor(
         modifier = Modifier
             .fillMaxSize()
             .onSizeChanged { boxSize = it }
-            .pointerInput(imgRect, corners) {
+            .pointerInput(imgRect) {
                 detectDragGestures(
                     onDragStart = { startOffset ->
                         if (imgRect.width <= 0f || imgRect.height <= 0f) return@detectDragGestures
-                        val pts = corners.asList().map { p ->
+                        val pts = currentCorners.asList().map { p ->
                             Offset(imgRect.left + p.x * imgRect.width, imgRect.top + p.y * imgRect.height)
                         }
                         var closestIdx = -1
-                        var minDist = 72.dp.toPx()
+                        var minDist = 76.dp.toPx()
                         pts.forEachIndexed { idx, pt ->
                             val d = hypot(pt.x - startOffset.x, pt.y - startOffset.y)
                             if (d < minDist) {
@@ -489,31 +507,42 @@ private fun PerspectiveCornerEditor(
                         }
                         activeHandleIndex = closestIdx
                     },
-                    onDragEnd = { activeHandleIndex = -1 },
-                    onDragCancel = { activeHandleIndex = -1 },
+                    onDragEnd = {
+                        if (activeHandleIndex in 0..3) {
+                            currentOnCornersChange(localCorners)
+                        }
+                        activeHandleIndex = -1
+                    },
+                    onDragCancel = {
+                        if (activeHandleIndex in 0..3) {
+                            currentOnCornersChange(localCorners)
+                        }
+                        activeHandleIndex = -1
+                    },
                     onDrag = { change, dragAmount ->
                         if (activeHandleIndex !in 0..3 || imgRect.width <= 0f || imgRect.height <= 0f) return@detectDragGestures
                         change.consume()
-                        val list = corners.asList().toMutableList()
+                        val list = localCorners.asList().toMutableList()
                         val current = list[activeHandleIndex]
                         val newX = (current.x + dragAmount.x / imgRect.width).coerceIn(0.01f, 0.99f)
                         val newY = (current.y + dragAmount.y / imgRect.height).coerceIn(0.01f, 0.99f)
                         list[activeHandleIndex] = NormPoint(newX, newY)
-                        onCornersChange(DocumentCorners(list[0], list[1], list[2], list[3]))
+                        localCorners = DocumentCorners(list[0], list[1], list[2], list[3])
                     }
                 )
             }
     ) {
         Image(
-            bitmap = bitmap.asImageBitmap(),
-            contentDescription = "صورة المستند للقص",
+            bitmap = cachedImageBitmap,
+            contentDescription = stringResource(R.string.crop_image_cd),
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize()
         )
 
         Canvas(modifier = Modifier.fillMaxSize()) {
             if (imgRect.width <= 0f || imgRect.height <= 0f) return@Canvas
-            val pts = corners.asList().map { p ->
+            val normPts = localCorners.asList()
+            val pts = normPts.map { p ->
                 Offset(imgRect.left + p.x * imgRect.width, imgRect.top + p.y * imgRect.height)
             }
 
@@ -554,6 +583,57 @@ private fun PerspectiveCornerEditor(
                     color = Color.White,
                     radius = if (isDragging) 7.dp.toPx() else 4.5.dp.toPx(),
                     center = pt
+                )
+            }
+
+            // Precision Magnifier Loupe while dragging a corner
+            if (activeHandleIndex in 0..3) {
+                val normPt = normPts[activeHandleIndex]
+                val loupeRadius = 46.dp.toPx()
+                val loupeMargin = 14.dp.toPx()
+                val placeRight = normPt.x < 0.5f
+                val cx = if (placeRight) size.width - loupeRadius - loupeMargin else loupeRadius + loupeMargin
+                val cy = loupeRadius + loupeMargin
+                val center = Offset(cx, cy)
+
+                val cropHalfPx = (min(bitmap.width, bitmap.height) * 0.08f).toInt().coerceAtLeast(24)
+                val targetX = (normPt.x * bitmap.width).toInt().coerceIn(0, bitmap.width - 1)
+                val targetY = (normPt.y * bitmap.height).toInt().coerceIn(0, bitmap.height - 1)
+                val sx = (targetX - cropHalfPx).coerceIn(0, (bitmap.width - 2).coerceAtLeast(0))
+                val sy = (targetY - cropHalfPx).coerceIn(0, (bitmap.height - 2).coerceAtLeast(0))
+                val ex = (targetX + cropHalfPx).coerceIn(sx + 1, bitmap.width)
+                val ey = (targetY + cropHalfPx).coerceIn(sy + 1, bitmap.height)
+
+                val loupePath = Path().apply {
+                    addOval(Rect(cx - loupeRadius, cy - loupeRadius, cx + loupeRadius, cy + loupeRadius))
+                }
+                drawCircle(color = Color.Black, radius = loupeRadius + 2.dp.toPx(), center = center)
+                clipPath(loupePath) {
+                    drawImage(
+                        image = cachedImageBitmap,
+                        srcOffset = IntOffset(sx, sy),
+                        srcSize = IntSize((ex - sx).coerceAtLeast(1), (ey - sy).coerceAtLeast(1)),
+                        dstOffset = IntOffset((cx - loupeRadius).toInt(), (cy - loupeRadius).toInt()),
+                        dstSize = IntSize((loupeRadius * 2).toInt(), (loupeRadius * 2).toInt())
+                    )
+                    drawLine(
+                        color = EmeraldPrimary,
+                        start = Offset(cx - 14.dp.toPx(), cy),
+                        end = Offset(cx + 14.dp.toPx(), cy),
+                        strokeWidth = 2.dp.toPx()
+                    )
+                    drawLine(
+                        color = EmeraldPrimary,
+                        start = Offset(cx, cy - 14.dp.toPx()),
+                        end = Offset(cx, cy + 14.dp.toPx()),
+                        strokeWidth = 2.dp.toPx()
+                    )
+                }
+                drawCircle(
+                    color = EmeraldPrimary,
+                    radius = loupeRadius,
+                    center = center,
+                    style = Stroke(width = 3.dp.toPx())
                 )
             }
         }

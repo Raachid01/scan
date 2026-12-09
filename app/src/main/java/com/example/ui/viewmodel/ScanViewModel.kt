@@ -1,13 +1,16 @@
 package com.example.ui.viewmodel
 
+import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.R
 import com.example.data.PendingPagePayload
 import com.example.data.ScanRepository
+import com.example.ui.theme.AppLocaleManager
 import com.example.imaging.BitmapLoader
 import com.example.imaging.DocumentEdgeDetector
 import com.example.imaging.DocumentFilterEngine
@@ -16,6 +19,7 @@ import com.example.imaging.PerspectiveCropper
 import com.example.model.DocType
 import com.example.model.DocumentCorners
 import com.example.model.FilterMode
+import com.example.model.NormPoint
 import com.example.model.PdfQuality
 import com.example.model.ScannedDocument
 import com.example.model.ScannedPage
@@ -63,11 +67,15 @@ data class ScanDraftState(
 )
 
 class ScanViewModel(
+    private val app: Application,
     private val repository: ScanRepository,
     val currentUserId: String,
     userDisplayName: String,
     userEmail: String?
 ) : ViewModel() {
+
+    private fun locString(resId: Int, vararg args: Any): String =
+        AppLocaleManager.wrapContext(app).getString(resId, *args)
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -97,7 +105,7 @@ class ScanViewModel(
                 if (firestoreError == null && error is CancellationException) throw error
                 val rootError = firestoreError ?: error
                 Log.w(TAG, "Error observing documents", rootError)
-                emit(UiState.Error(rootError.localizedMessage ?: "تعذر تحميل المستندات"))
+                emit(UiState.Error(rootError.localizedMessage ?: locString(R.string.error_load_docs)))
             }
             .stateIn(
                 scope = viewModelScope,
@@ -205,7 +213,7 @@ class ScanViewModel(
             }
             if (items.isEmpty()) {
                 _draftState.value = _draftState.value.copy(isProcessing = false)
-                _toastMessage.tryEmit("تعذر قراءة الصور المختارة")
+                _toastMessage.tryEmit(locString(R.string.error_read_images))
                 return@launch
             }
             val current = _draftState.value
@@ -260,7 +268,7 @@ class ScanViewModel(
             }
             if (newItem == null) {
                 _draftState.value = _draftState.value.copy(isProcessing = false)
-                _toastMessage.tryEmit("تعذر معالجة الصورة الملتقطة")
+                _toastMessage.tryEmit(locString(R.string.error_process_captured_image))
                 return@launch
             }
 
@@ -319,26 +327,33 @@ class ScanViewModel(
         val item = state.items.getOrNull(idx) ?: return
         viewModelScope.launch {
             _draftState.value = state.copy(isProcessing = true)
-            val newRot = (item.rotationDegrees + 90) % 360
-            val filtered = item.croppedBitmap?.let { cropped ->
-                withContext(Dispatchers.Default) {
-                    val rotatedCrop = PerspectiveCropper.rotateBitmap(cropped, 90)
-                    val applied = DocumentFilterEngine.applyFilter(rotatedCrop, item.filterMode)
-                    rotatedCrop to applied
-                }
+            val result = withContext(Dispatchers.Default) {
+                val rotSource = PerspectiveCropper.rotateBitmap(item.sourceBitmap, 90)
+                val c = item.corners
+                fun rotPt(p: NormPoint) = NormPoint(
+                    x = (1f - p.y).coerceIn(0.01f, 0.99f),
+                    y = p.x.coerceIn(0.01f, 0.99f)
+                )
+                val rotatedCorners = DocumentCorners(
+                    topLeft = rotPt(c.bottomLeft),
+                    topRight = rotPt(c.topLeft),
+                    bottomRight = rotPt(c.topRight),
+                    bottomLeft = rotPt(c.bottomRight)
+                )
+                val rotatedCrop = item.croppedBitmap?.let { PerspectiveCropper.rotateBitmap(it, 90) }
+                val rotatedFiltered = item.filteredBitmap?.let { PerspectiveCropper.rotateBitmap(it, 90) }
+                Triple(rotSource, rotatedCorners, rotatedCrop to rotatedFiltered)
             }
             val latest = _draftState.value
             val updated = latest.items.toMutableList()
             val cur = updated.getOrNull(idx) ?: return@launch
-            updated[idx] = if (filtered != null) {
-                cur.copy(
-                    rotationDegrees = newRot,
-                    croppedBitmap = filtered.first,
-                    filteredBitmap = filtered.second
-                )
-            } else {
-                cur.copy(rotationDegrees = newRot)
-            }
+            updated[idx] = cur.copy(
+                sourceBitmap = result.first,
+                corners = result.second,
+                rotationDegrees = 0,
+                croppedBitmap = result.third.first,
+                filteredBitmap = result.third.second
+            )
             _draftState.value = latest.copy(items = updated, isProcessing = false)
         }
     }
@@ -350,11 +365,12 @@ class ScanViewModel(
         viewModelScope.launch {
             _draftState.value = state.copy(isProcessing = true)
             val (cropped, filtered) = withContext(Dispatchers.Default) {
+                // Fast 1200px preview for snappy editing & filter switching; full DPI rendered on Save
                 val c = PerspectiveCropper.warpAndCrop(
                     source = item.sourceBitmap,
                     corners = item.corners,
                     rotationDegrees = item.rotationDegrees,
-                    maxOutputDim = defaultPdfQuality().maxDimensionPx
+                    maxOutputDim = PREVIEW_MAX_DIM
                 )
                 val f = DocumentFilterEngine.applyFilter(c, item.filterMode)
                 c to f
@@ -405,14 +421,17 @@ class ScanViewModel(
 
         viewModelScope.launch {
             _draftState.value = state.copy(isProcessing = true)
+            val targetMaxDim = defaultPdfQuality().maxDimensionPx
             val payloads = withContext(Dispatchers.Default) {
                 state.items.map { item ->
-                    val finalBmp = item.filteredBitmap ?: run {
+                    val finalBmp = if (item.filteredBitmap != null && targetMaxDim <= PREVIEW_MAX_DIM + 80) {
+                        item.filteredBitmap
+                    } else {
                         val cropped = PerspectiveCropper.warpAndCrop(
                             source = item.sourceBitmap,
                             corners = item.corners,
                             rotationDegrees = item.rotationDegrees,
-                            maxOutputDim = defaultPdfQuality().maxDimensionPx
+                            maxOutputDim = targetMaxDim
                         )
                         DocumentFilterEngine.applyFilter(cropped, item.filterMode)
                     }
@@ -426,7 +445,7 @@ class ScanViewModel(
 
             val stamp = SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.US).format(Date())
             val defaultTitle = if (state.docType == DocType.ID_CARD) {
-                "بطاقة هوية $stamp"
+                "${locString(R.string.default_id_card_prefix)} $stamp"
             } else {
                 "ScanPDF $stamp"
             }
@@ -447,11 +466,11 @@ class ScanViewModel(
 
             result.onSuccess { docId ->
                 _draftState.value = ScanDraftState()
-                _toastMessage.tryEmit("تم حفظ المستند ومزامنته مع حساب جوجل")
+                _toastMessage.tryEmit(locString(R.string.toast_saved_synced))
                 onSaved(docId)
             }.onFailure { err ->
                 _draftState.value = _draftState.value.copy(isProcessing = false)
-                _toastMessage.tryEmit(err.localizedMessage ?: "فشل الحفظ والمزامنة")
+                _toastMessage.tryEmit(err.localizedMessage ?: locString(R.string.error_save_sync))
             }
         }
     }
@@ -468,7 +487,7 @@ class ScanViewModel(
                     .filterIsInstance<FirebaseFirestoreException>()
                     .firstOrNull()
                 if (firestoreError == null && error is CancellationException) throw error
-                emit(UiState.Error((firestoreError ?: error).localizedMessage ?: "تعذر تحميل الصفحات"))
+                emit(UiState.Error((firestoreError ?: error).localizedMessage ?: locString(R.string.error_load_pages)))
             }
 
     fun loadPageBitmap(docId: String, page: ScannedPage): Bitmap? {
@@ -499,7 +518,7 @@ class ScanViewModel(
             )
         }
         if (bitmaps.isEmpty()) {
-            return@withContext Result.failure(IllegalStateException("لا توجد صفحات صالحة لإنشاء ملف PDF"))
+            return@withContext Result.failure(IllegalStateException(locString(R.string.error_no_valid_pages)))
         }
         val outFile = repository.localStore.getPdfFile(currentUserId, doc.id, doc.title)
         PdfGenerator.generatePdf(
@@ -513,16 +532,16 @@ class ScanViewModel(
     fun renameDocument(docId: String, newTitle: String, folder: String) {
         viewModelScope.launch {
             repository.renameDocument(docId, newTitle, folder)
-                .onSuccess { _toastMessage.tryEmit("تم تحديث اسم المستند") }
-                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: "تعذر تحديث الاسم") }
+                .onSuccess { _toastMessage.tryEmit(locString(R.string.toast_doc_renamed)) }
+                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: locString(R.string.error_rename_doc)) }
         }
     }
 
     fun saveExtractedText(docId: String, text: String) {
         viewModelScope.launch {
             repository.updateExtractedText(docId, text)
-                .onSuccess { _toastMessage.tryEmit("تم حفظ الملاحظات النصية ومزامنتها") }
-                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: "تعذر حفظ النص") }
+                .onSuccess { _toastMessage.tryEmit(locString(R.string.toast_notes_saved)) }
+                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: locString(R.string.error_save_notes)) }
         }
     }
 
@@ -538,16 +557,16 @@ class ScanViewModel(
                 newFilterMode = FilterMode.fromRaw(page.filterMode),
                 newRotationDegrees = newRot
             ).onSuccess {
-                _toastMessage.tryEmit("تم تدوير الصفحة ومزامنتها")
+                _toastMessage.tryEmit(locString(R.string.toast_page_rotated))
             }.onFailure {
-                _toastMessage.tryEmit(it.localizedMessage ?: "تعذر تدوير الصفحة")
+                _toastMessage.tryEmit(it.localizedMessage ?: locString(R.string.error_rotate_page))
             }
         }
     }
 
     fun deletePage(docId: String, page: ScannedPage, allPages: List<ScannedPage>) {
         if (allPages.size <= 1) {
-            _toastMessage.tryEmit("لا يمكن حذف الصفحة الوحيدة. يمكنك حذف المستند بالكامل.")
+            _toastMessage.tryEmit(locString(R.string.error_cannot_delete_last_page))
             return
         }
         viewModelScope.launch {
@@ -556,8 +575,8 @@ class ScanViewModel(
                 withContext(Dispatchers.IO) { loadPageBitmap(docId, first) }
             }
             repository.deletePage(docId, page.id, remaining, firstThumb)
-                .onSuccess { _toastMessage.tryEmit("تم حذف الصفحة") }
-                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: "تعذر حذف الصفحة") }
+                .onSuccess { _toastMessage.tryEmit(locString(R.string.toast_page_deleted)) }
+                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: locString(R.string.error_delete_page)) }
         }
     }
 
@@ -566,10 +585,10 @@ class ScanViewModel(
             repository.deleteDocument(docId)
                 .onSuccess {
                     _selectedDocIds.value = _selectedDocIds.value - docId
-                    _toastMessage.tryEmit("تم حذف المستند")
+                    _toastMessage.tryEmit(locString(R.string.toast_doc_deleted))
                     onDeleted()
                 }
-                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: "تعذر حذف المستند") }
+                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: locString(R.string.error_delete_doc)) }
         }
     }
 
@@ -581,7 +600,7 @@ class ScanViewModel(
                 repository.deleteDocument(id)
             }
             clearDocumentSelection()
-            _toastMessage.tryEmit("تم حذف المستندات المحددة")
+            _toastMessage.tryEmit(locString(R.string.toast_selected_deleted))
         }
     }
 
@@ -589,19 +608,19 @@ class ScanViewModel(
         val selectedIds = _selectedDocIds.value
         val toMerge = allDocs.filter { it.id in selectedIds }
         if (toMerge.size < 2) {
-            _toastMessage.tryEmit("اختر مستندين على الأقل للدمج")
+            _toastMessage.tryEmit(locString(R.string.error_select_two_to_merge))
             return
         }
         viewModelScope.launch {
             _isSyncing.value = true
             repository.mergeDocuments(
-                newTitle = mergedTitle.ifBlank { "مستند مدمج PDF" },
+                newTitle = mergedTitle.ifBlank { locString(R.string.default_merged_pdf_full_title) },
                 sourceDocs = toMerge
             ).onSuccess {
                 clearDocumentSelection()
-                _toastMessage.tryEmit("تم دمج المستندات في ملف PDF جديد")
+                _toastMessage.tryEmit(locString(R.string.toast_merged_created))
             }.onFailure {
-                _toastMessage.tryEmit(it.localizedMessage ?: "تعذر الدمج")
+                _toastMessage.tryEmit(it.localizedMessage ?: locString(R.string.error_merge_failed))
             }
             _isSyncing.value = false
         }
@@ -614,8 +633,8 @@ class ScanViewModel(
     ) {
         viewModelScope.launch {
             repository.updateUserPreferences(defaultFilter, defaultPdfQuality, autoCropEnabled)
-                .onSuccess { _toastMessage.tryEmit("تم حفظ الإعدادات ومزامنتها") }
-                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: "تعذر حفظ الإعدادات") }
+                .onSuccess { _toastMessage.tryEmit(locString(R.string.toast_settings_saved)) }
+                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: locString(R.string.error_save_settings)) }
         }
     }
 
@@ -628,12 +647,13 @@ class ScanViewModel(
                 userSettings.value?.email
             )
             _isSyncing.value = false
-            _toastMessage.tryEmit("تمت المزامنة مع حساب جوجل ($count مستند)")
+            _toastMessage.tryEmit(locString(R.string.toast_cloud_synced_count, count))
         }
     }
 
     private companion object {
         const val TAG = "ScanViewModel"
         const val STOP_TIMEOUT_MILLIS = 5000L
+        const val PREVIEW_MAX_DIM = 1200
     }
 }

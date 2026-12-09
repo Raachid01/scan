@@ -39,8 +39,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.ui.theme.CloudBlue
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
@@ -68,14 +70,14 @@ fun ToolsScreen(
     ) {
         item {
             Text(
-                text = "أدوات المسح و PDF",
+                text = stringResource(R.string.tools_screen_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "معالجة عالية الجودة مع قص الحواف التلقائي والمزامنة السحابية",
+                text = stringResource(R.string.tools_screen_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -86,8 +88,8 @@ fun ToolsScreen(
             ToolFeatureCard(
                 icon = Icons.Rounded.Image,
                 tint = CloudBlue,
-                title = "تحويل الصور إلى PDF",
-                subtitle = "استيراد صورة أو عدة صور من المعرض مع قص الحواف تلقائياً",
+                title = stringResource(R.string.tool_images_to_pdf_title),
+                subtitle = stringResource(R.string.tool_images_to_pdf_desc),
                 testTag = "tool_images_to_pdf",
                 onClick = onImportImagesToPdf
             )
@@ -97,8 +99,8 @@ fun ToolsScreen(
             ToolFeatureCard(
                 icon = Icons.Rounded.DocumentScanner,
                 tint = EmeraldPrimary,
-                title = "المسح الذكي بالكاميرا",
-                subtitle = "التقاط مباشر مع اكتشاف حواف الورقة وتصحيح المنظور",
+                title = stringResource(R.string.tool_smart_scan_title),
+                subtitle = stringResource(R.string.tool_smart_scan_desc),
                 testTag = "tool_smart_scan",
                 onClick = onSmartScan
             )
@@ -108,8 +110,8 @@ fun ToolsScreen(
             ToolFeatureCard(
                 icon = Icons.Rounded.Badge,
                 tint = TealTool,
-                title = "مسح بطاقة الهوية (وجهين في صفحة A4)",
-                subtitle = "دمج الوجه الأمامي والخلفي للبطاقة في ملف PDF مرتب",
+                title = stringResource(R.string.tool_id_card_title),
+                subtitle = stringResource(R.string.tool_id_card_desc),
                 testTag = "tool_id_card",
                 onClick = onIdCardScan
             )
@@ -119,8 +121,8 @@ fun ToolsScreen(
             ToolFeatureCard(
                 icon = Icons.Rounded.AutoAwesome,
                 tint = GoldAccent,
-                title = "المسح المتعدد (Batch Scan)",
-                subtitle = "مسح عدة صفحات متتالية وتجميعها في ملف PDF واحد",
+                title = stringResource(R.string.tool_batch_scan_title),
+                subtitle = stringResource(R.string.tool_batch_scan_desc),
                 testTag = "tool_batch_scan",
                 onClick = onBatchScan
             )
@@ -130,8 +132,8 @@ fun ToolsScreen(
             ToolFeatureCard(
                 icon = Icons.Rounded.MergeType,
                 tint = IndigoTool,
-                title = "دمج ملفات PDF",
-                subtitle = "اختر مستندين أو أكثر من مكتبة الملفات لدمجها في ملف واحد",
+                title = stringResource(R.string.tool_merge_pdf_title),
+                subtitle = stringResource(R.string.tool_merge_pdf_desc),
                 testTag = "tool_merge_pdf",
                 onClick = onOpenFilesForMerge
             )
@@ -141,8 +143,8 @@ fun ToolsScreen(
             ToolFeatureCard(
                 icon = Icons.Rounded.CloudSync,
                 tint = PdfCoral,
-                title = "مزامنة الملفات مع جوجل",
-                subtitle = "تحديث ومزامنة جميع مستنداتك مع حسابك السحابي في جوجل",
+                title = stringResource(R.string.tool_google_sync_title),
+                subtitle = stringResource(R.string.tool_google_sync_desc),
                 testTag = "tool_google_sync",
                 onClick = onSyncNow
             )

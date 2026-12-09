@@ -2,6 +2,7 @@ package com.example.ui.auth
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,12 +24,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Crop
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -56,6 +60,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.R
+import com.example.ui.theme.AppLanguage
+import com.example.ui.theme.AppLocaleManager
 import com.example.ui.theme.CloudBlue
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.PdfCoral
@@ -111,7 +117,37 @@ fun AuthScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(12.dp))
+
+            val activeLanguage = remember { AppLocaleManager.getActiveLanguage(context) }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Language,
+                    contentDescription = stringResource(R.string.app_language_setting_title),
+                    tint = EmeraldPrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+                AppLanguage.entries.forEach { lang ->
+                    FilterChip(
+                        selected = activeLanguage == lang,
+                        onClick = { AppLocaleManager.setLanguage(context, lang) },
+                        label = { Text(lang.nativeLabel) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = EmeraldPrimary.copy(alpha = 0.22f),
+                            selectedLabelColor = EmeraldPrimary
+                        ),
+                        modifier = Modifier.testTag("auth_lang_${lang.code}")
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
 
             Image(
                 painter = painterResource(id = R.drawable.scanpdf_icon_fg_1796770193713),
@@ -165,26 +201,26 @@ fun AuthScreen(
                     FeatureRow(
                         icon = Icons.Rounded.Crop,
                         tint = EmeraldPrimary,
-                        title = "قص الحواف تلقائياً بدقة عالية",
-                        subtitle = "تصحيح المنظور وتعديل الزوايا بالذكاء الهندسي"
+                        title = stringResource(R.string.auth_feature_crop_title),
+                        subtitle = stringResource(R.string.auth_feature_crop_desc)
                     )
                     FeatureRow(
                         icon = Icons.Rounded.AutoFixHigh,
                         tint = Color(0xFFE5A93C),
-                        title = "فلاتر تحسين احترافية",
-                        subtitle = "ألوان سحرية، أبيض وأسود نقي، وتوضيح النصوص"
+                        title = stringResource(R.string.auth_feature_filter_title),
+                        subtitle = stringResource(R.string.auth_feature_filter_desc)
                     )
                     FeatureRow(
                         icon = Icons.Rounded.PictureAsPdf,
                         tint = PdfCoral,
-                        title = "تحويل ودمج PDF فوري",
-                        subtitle = "إنشاء ملفات A4 متعددة الصفحات ومشاركتها بسهولة"
+                        title = stringResource(R.string.auth_feature_pdf_title),
+                        subtitle = stringResource(R.string.auth_feature_pdf_desc)
                     )
                     FeatureRow(
                         icon = Icons.Rounded.CloudSync,
                         tint = CloudBlue,
-                        title = "مزامنة سحابية مع جوجل",
-                        subtitle = "حفظ مستنداتك والوصول إليها بأمان من أي جهاز"
+                        title = stringResource(R.string.auth_feature_cloud_title),
+                        subtitle = stringResource(R.string.auth_feature_cloud_desc)
                     )
                 }
             }
@@ -249,7 +285,11 @@ fun AuthScreen(
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = if (isCheckingAuto) "جاري التحقق..." else "جاري تسجيل الدخول...",
+                        text = if (isCheckingAuto) {
+                            stringResource(R.string.auth_checking)
+                        } else {
+                            stringResource(R.string.auth_signing_in)
+                        },
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )

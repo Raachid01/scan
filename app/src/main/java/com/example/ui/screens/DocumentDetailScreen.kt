@@ -125,7 +125,13 @@ fun DocumentDetailScreen(
         val src = pendingSaveFile
         if (targetUri != null && src != null) {
             val ok = PdfExportHelper.copyFileToUri(context, src, targetUri)
-            onShowMessage(if (ok) "تم حفظ ملف PDF على الجهاز بنجاح" else "فشل حفظ الملف")
+            onShowMessage(
+                if (ok) {
+                    context.getString(R.string.pdf_saved_to_device)
+                } else {
+                    context.getString(R.string.save_file_failed)
+                }
+            )
         }
         pendingSaveFile = null
     }
@@ -170,7 +176,7 @@ fun DocumentDetailScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "رجوع")
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -183,20 +189,20 @@ fun DocumentDetailScreen(
                     Icon(Icons.Rounded.CloudDone, contentDescription = null, tint = CloudBlue, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "${pages.size.coerceAtLeast(doc.pageCount.toInt())} صفحة • متزامن",
+                        text = stringResource(R.string.pages_synced_count, pages.size.coerceAtLeast(doc.pageCount.toInt())),
                         style = MaterialTheme.typography.labelSmall,
                         color = CloudBlue
                     )
                 }
             }
             IconButton(onClick = { showRenameDialog = true }, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.Edit, contentDescription = "تعديل الاسم")
+                Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.rename_cd))
             }
             IconButton(onClick = { showNotesDialog = true }, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.NoteAlt, contentDescription = "ملاحظات النص", tint = EmeraldPrimary)
+                Icon(Icons.Rounded.NoteAlt, contentDescription = stringResource(R.string.notes_cd), tint = EmeraldPrimary)
             }
             IconButton(onClick = { showDeleteConfirm = true }, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف", tint = PdfCoral)
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.delete_cd), tint = PdfCoral)
             }
         }
 
@@ -242,7 +248,7 @@ fun DocumentDetailScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text(
-                                            text = "صفحة ${idx + 1}",
+                                            text = stringResource(R.string.page_number, idx + 1),
                                             style = MaterialTheme.typography.titleSmall,
                                             color = EmeraldPrimary
                                         )
@@ -250,13 +256,13 @@ fun DocumentDetailScreen(
                                             IconButton(onClick = { onRotatePage(page) }) {
                                                 Icon(
                                                     Icons.AutoMirrored.Rounded.RotateRight,
-                                                    contentDescription = "تدوير"
+                                                    contentDescription = stringResource(R.string.rotate_cd)
                                                 )
                                             }
                                             IconButton(onClick = { onDeletePage(page, pages) }) {
                                                 Icon(
                                                     Icons.Rounded.DeleteOutline,
-                                                    contentDescription = "حذف الصفحة",
+                                                    contentDescription = stringResource(R.string.delete_page_cd),
                                                     tint = PdfCoral
                                                 )
                                             }
@@ -268,7 +274,7 @@ fun DocumentDetailScreen(
                                     if (bmp != null) {
                                         Image(
                                             bitmap = bmp!!.asImageBitmap(),
-                                            contentDescription = "صفحة ${idx + 1}",
+                                            contentDescription = stringResource(R.string.page_number, idx + 1),
                                             contentScale = ContentScale.FillWidth,
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -313,7 +319,7 @@ fun DocumentDetailScreen(
                     ) {
                         Icon(Icons.Rounded.AddAPhoto, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("تصوير صفحة")
+                        Text(stringResource(R.string.capture_page))
                     }
                     OutlinedButton(
                         onClick = {
@@ -326,7 +332,7 @@ fun DocumentDetailScreen(
                     ) {
                         Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("إضافة صور")
+                        Text(stringResource(R.string.add_pages))
                     }
                 }
 
@@ -343,7 +349,7 @@ fun DocumentDetailScreen(
                                 res.onSuccess { file ->
                                     activePdfPreviewFile = file
                                 }.onFailure { err ->
-                                    onShowMessage(err.localizedMessage ?: "تعذر إنشاء ملف PDF")
+                                    onShowMessage(err.localizedMessage ?: context.getString(R.string.error_create_pdf_file))
                                 }
                             }
                         },
@@ -360,7 +366,7 @@ fun DocumentDetailScreen(
                         } else {
                             Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, tint = Color(0xFF04211A), modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("معاينة وتصدير PDF", color = Color(0xFF04211A), fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.preview_export_pdf), color = Color(0xFF04211A), fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -373,7 +379,7 @@ fun DocumentDetailScreen(
                                 res.onSuccess { file ->
                                     PdfExportHelper.sharePdfFile(context, file, doc.title)
                                 }.onFailure { err ->
-                                    onShowMessage(err.localizedMessage ?: "تعذر مشاركة PDF")
+                                    onShowMessage(err.localizedMessage ?: context.getString(R.string.share_pdf_failed))
                                 }
                             }
                         },
@@ -394,12 +400,12 @@ fun DocumentDetailScreen(
     if (showRenameDialog) {
         AlertDialog(
             onDismissRequest = { showRenameDialog = false },
-            title = { Text("تغيير اسم المستند") },
+            title = { Text(stringResource(R.string.rename_doc_title)) },
             text = {
                 OutlinedTextField(
                     value = renameText,
                     onValueChange = { renameText = it },
-                    label = { Text("الاسم الجديد") },
+                    label = { Text(stringResource(R.string.new_name_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -411,21 +417,21 @@ fun DocumentDetailScreen(
                         onRenameDocument(renameText, doc.folder)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
-                ) { Text("حفظ", color = Color(0xFF04211A)) }
+                ) { Text(stringResource(R.string.save), color = Color(0xFF04211A)) }
             },
-            dismissButton = { TextButton(onClick = { showRenameDialog = false }) { Text("إلغاء") } }
+            dismissButton = { TextButton(onClick = { showRenameDialog = false }) { Text(stringResource(R.string.cancel)) } }
         )
     }
 
     if (showNotesDialog) {
         AlertDialog(
             onDismissRequest = { showNotesDialog = false },
-            title = { Text("ملاحظات ونص المستند") },
+            title = { Text(stringResource(R.string.doc_notes_title)) },
             text = {
                 OutlinedTextField(
                     value = notesText,
                     onValueChange = { notesText = it },
-                    label = { Text("أضف ملاحظات أو نصوصاً للمستند") },
+                    label = { Text(stringResource(R.string.doc_notes_hint)) },
                     minLines = 4,
                     maxLines = 8,
                     modifier = Modifier.fillMaxWidth()
@@ -438,17 +444,17 @@ fun DocumentDetailScreen(
                         onSaveNotes(notesText)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
-                ) { Text("حفظ", color = Color(0xFF04211A)) }
+                ) { Text(stringResource(R.string.save), color = Color(0xFF04211A)) }
             },
-            dismissButton = { TextButton(onClick = { showNotesDialog = false }) { Text("إلغاء") } }
+            dismissButton = { TextButton(onClick = { showNotesDialog = false }) { Text(stringResource(R.string.cancel)) } }
         )
     }
 
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("حذف المستند") },
-            text = { Text("هل تريد حذف \"${doc.title}\" نهائياً من الجهاز والسحابة؟") },
+            title = { Text(stringResource(R.string.delete_doc_title)) },
+            text = { Text(stringResource(R.string.delete_doc_confirm, doc.title)) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -456,9 +462,9 @@ fun DocumentDetailScreen(
                         onDeleteDocument()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = PdfCoral)
-                ) { Text("حذف") }
+                ) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("إلغاء") } }
+            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.cancel)) } }
         )
     }
 }
@@ -497,7 +503,7 @@ private fun PdfPreviewViewer(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "إغلاق المعاينة")
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.close_preview_cd))
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -507,7 +513,7 @@ private fun PdfPreviewViewer(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${renderedPages.size} صفحة • جاهز للمشاركة والحفظ",
+                    text = stringResource(R.string.pages_ready_share, renderedPages.size),
                     style = MaterialTheme.typography.labelSmall,
                     color = EmeraldPrimary
                 )
@@ -538,7 +544,7 @@ private fun PdfPreviewViewer(
                     ) {
                         Image(
                             bitmap = bmp.asImageBitmap(),
-                            contentDescription = "PDF صفحة ${idx + 1}",
+                            contentDescription = stringResource(R.string.pdf_page_cd, idx + 1),
                             contentScale = ContentScale.FillWidth,
                             modifier = Modifier.fillMaxWidth()
                         )

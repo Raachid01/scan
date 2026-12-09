@@ -217,7 +217,7 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
-                                contentDescription = "مسح البحث",
+                                contentDescription = stringResource(R.string.clear_search),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -284,6 +284,7 @@ fun HomeScreen(
                     onClick = onBatchScan,
                     modifier = Modifier.weight(1f)
                 )
+                val defaultMergedPdf = stringResource(R.string.default_merged_pdf_title)
                 QuickActionTile(
                     icon = Icons.Rounded.MergeType,
                     tint = IndigoTool,
@@ -291,7 +292,7 @@ fun HomeScreen(
                     testTag = "quick_merge_pdf",
                     onClick = {
                         if (selectedIds.size >= 2) {
-                            mergeTitle = "PDF مدمج"
+                            mergeTitle = defaultMergedPdf
                             showMergeDialog = true
                         } else {
                             onOpenFilesTab()
@@ -344,23 +345,24 @@ fun HomeScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = onClearSelection) {
-                                Icon(Icons.Rounded.Close, contentDescription = "إلغاء التحديد")
+                                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cancel_selection))
                             }
                             Text(
-                                text = "تم تحديد ${selectedIds.size}",
+                                text = stringResource(R.string.selected_count, selectedIds.size),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = EmeraldPrimary
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (selectedIds.size >= 2) {
+                                val defaultMergedDoc = stringResource(R.string.default_merged_doc_title)
                                 TextButton(onClick = {
-                                    mergeTitle = "مستند مدمج"
+                                    mergeTitle = defaultMergedDoc
                                     showMergeDialog = true
                                 }) {
                                     Icon(Icons.Rounded.MergeType, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("دمج PDF")
+                                    Text(stringResource(R.string.merge_pdf))
                                 }
                             }
                             TextButton(
@@ -369,7 +371,7 @@ fun HomeScreen(
                             ) {
                                 Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("حذف")
+                                Text(stringResource(R.string.delete))
                             }
                         }
                     }
@@ -478,12 +480,12 @@ fun HomeScreen(
     if (showMergeDialog) {
         AlertDialog(
             onDismissRequest = { showMergeDialog = false },
-            title = { Text("دمج المستندات في ملف PDF") },
+            title = { Text(stringResource(R.string.merge_dialog_title)) },
             text = {
                 OutlinedTextField(
                     value = mergeTitle,
                     onValueChange = { mergeTitle = it },
-                    label = { Text("اسم الملف المدمج") },
+                    label = { Text(stringResource(R.string.merged_file_name_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -496,12 +498,12 @@ fun HomeScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                 ) {
-                    Text("دمج وحفظ")
+                    Text(stringResource(R.string.merge_and_save))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showMergeDialog = false }) {
-                    Text("إلغاء")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )
@@ -588,7 +590,7 @@ fun DocumentRowItem(
             ) {
                 Icon(
                     imageVector = if (isSelected) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank,
-                    contentDescription = "تحديد المستند",
+                    contentDescription = stringResource(R.string.select_document),
                     tint = if (isSelected) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)
                 )
@@ -784,13 +786,13 @@ private fun EmptyRecentsState(
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "لا توجد مستندات ممسوحة بعد",
+            text = stringResource(R.string.empty_docs_title),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "التقط صورة بالكاميرا أو استورد صوراً من المعرض لتحويلها إلى PDF مع قص الحواف تلقائياً.",
+            text = stringResource(R.string.empty_docs_desc),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -804,7 +806,7 @@ private fun EmptyRecentsState(
             ) {
                 Icon(Icons.Rounded.DocumentScanner, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("مسح الآن")
+                Text(stringResource(R.string.scan_now))
             }
             Surface(
                 onClick = onImportImages,
@@ -817,7 +819,7 @@ private fun EmptyRecentsState(
                 ) {
                     Icon(Icons.Rounded.Image, contentDescription = null, tint = CloudBlue, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("استيراد صور", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.import_images), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

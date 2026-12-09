@@ -173,7 +173,7 @@ fun CameraScanScreen(
                         )
                     } catch (e: Exception) {
                         Log.w("CameraScan", "Camera binding failed: ${e.message}")
-                        cameraError = "تعذر تشغيل الكاميرا على هذا الجهاز، يمكنك استيراد الصور من المعرض."
+                        cameraError = context.getString(R.string.camera_init_error)
                     }
                 }
                 cameraProviderFuture.addListener(listener, executor)
@@ -289,21 +289,21 @@ fun CameraScanScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "رجوع", tint = Color.White)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White)
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 IconButton(onClick = { flashEnabled = !flashEnabled }, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = if (flashEnabled) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
-                        contentDescription = "الفلاش",
+                        contentDescription = stringResource(R.string.flash),
                         tint = if (flashEnabled) EmeraldPrimary else Color.White
                     )
                 }
                 IconButton(onClick = { showGrid = !showGrid }, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = if (showGrid) Icons.Rounded.GridOn else Icons.Rounded.GridOff,
-                        contentDescription = "الشبكة",
+                        contentDescription = stringResource(R.string.grid),
                         tint = if (showGrid) EmeraldPrimary else Color.White
                     )
                 }
@@ -329,7 +329,7 @@ fun CameraScanScreen(
                         activeDocType = DocType.DOCUMENT
                         batchMode = false
                     },
-                    label = { Text("مستند") },
+                    label = { Text(stringResource(R.string.mode_document)) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = EmeraldPrimary,
                         selectedLabelColor = Color(0xFF04211A),
@@ -342,7 +342,7 @@ fun CameraScanScreen(
                         activeDocType = DocType.DOCUMENT
                         batchMode = true
                     },
-                    label = { Text("مسح متعدد") },
+                    label = { Text(stringResource(R.string.batch_scan)) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = EmeraldPrimary,
                         selectedLabelColor = Color(0xFF04211A),
@@ -355,7 +355,7 @@ fun CameraScanScreen(
                         activeDocType = DocType.ID_CARD
                         batchMode = true
                     },
-                    label = { Text("بطاقة هوية") },
+                    label = { Text(stringResource(R.string.id_cards)) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = EmeraldPrimary,
                         selectedLabelColor = Color(0xFF04211A),
@@ -390,7 +390,7 @@ fun CameraScanScreen(
                         modifier = Modifier.size(28.dp)
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text("المعرض", style = MaterialTheme.typography.labelSmall, color = Color.White)
+                    Text(stringResource(R.string.gallery), style = MaterialTheme.typography.labelSmall, color = Color.White)
                 }
 
                 // Shutter Button
@@ -449,7 +449,7 @@ fun CameraScanScreen(
                             Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF04211A))
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                text = "التالي ($batchPageCount)",
+                                text = stringResource(R.string.next_count, batchPageCount),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF04211A)

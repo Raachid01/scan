@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -81,6 +82,7 @@ import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.MeScreen
 import com.example.ui.screens.PdfExportHelper
 import com.example.ui.screens.ToolsScreen
+import com.example.ui.theme.AppLocaleManager
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.ScanPdfTheme
 import com.example.ui.viewmodel.ScanViewModel
@@ -108,6 +110,10 @@ object Routes {
 }
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -166,6 +172,7 @@ private fun AuthenticatedShell(
                 val db = FirebaseFirestore.getInstance(databaseId)
                 val repository = ScanRepository(db, LocalFileStore(app))
                 ScanViewModel(
+                    app = app,
                     repository = repository,
                     currentUserId = currentUserId,
                     userDisplayName = userDisplayName,
@@ -213,7 +220,7 @@ private fun AuthenticatedShell(
 
     fun exportOrShareDoc(doc: ScannedDocument, shareImmediately: Boolean) {
         scope.launch {
-            snackbarHostState.showSnackbar("جاري تجهيز ملف PDF عالي الجودة...")
+            snackbarHostState.showSnackbar(context.getString(R.string.preparing_pdf))
             viewModel.generatePdfForDocument(doc)
                 .onSuccess { file ->
                     if (shareImmediately) {
@@ -223,7 +230,9 @@ private fun AuthenticatedShell(
                     }
                 }
                 .onFailure { err ->
-                    snackbarHostState.showSnackbar(err.localizedMessage ?: "تعذر إنشاء PDF")
+                    snackbarHostState.showSnackbar(
+                        err.localizedMessage ?: context.getString(R.string.error_pdf_create_failed)
+                    )
                 }
         }
     }

@@ -75,14 +75,15 @@ fun FilesScreen(
     onMergeSelected: (List<ScannedDocument>, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val defaultMergedTitle = stringResource(R.string.default_merged_pdf_full_title)
     var showMergeDialog by remember { mutableStateOf(false) }
-    var mergeTitle by remember { mutableStateOf("ملف PDF مدمج") }
+    var mergeTitle by remember(defaultMergedTitle) { mutableStateOf(defaultMergedTitle) }
 
     val folders = listOf(
-        "All" to "الكل",
-        "ID_CARD" to "بطاقات الهوية",
-        "Work" to "العمل",
-        "Personal" to "شخصي"
+        "All" to stringResource(R.string.folder_all),
+        "ID_CARD" to stringResource(R.string.folder_id_cards),
+        "Work" to stringResource(R.string.folder_work),
+        "Personal" to stringResource(R.string.folder_personal)
     )
 
     val allDocs = (documentsState as? UiState.Success)?.data ?: emptyList()
@@ -99,7 +100,7 @@ fun FilesScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Text(
-                text = "ملفات PDF والمستندات",
+                text = stringResource(R.string.files_screen_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
@@ -114,7 +115,7 @@ fun FilesScreen(
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { onSearchChange("") }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "مسح")
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.clear))
                         }
                     }
                 },
@@ -160,16 +161,16 @@ fun FilesScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = onClearSelection) {
-                            Icon(Icons.Rounded.Close, contentDescription = "إلغاء")
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cancel))
                         }
-                        Text("${selectedIds.size} محدد", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.selected_short, selectedIds.size), style = MaterialTheme.typography.titleSmall)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (selectedIds.size >= 2) {
                             TextButton(onClick = { showMergeDialog = true }) {
                                 Icon(Icons.Rounded.MergeType, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("دمج PDF")
+                                Text(stringResource(R.string.merge_pdf))
                             }
                         }
                         TextButton(
@@ -178,7 +179,7 @@ fun FilesScreen(
                         ) {
                             Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("حذف")
+                            Text(stringResource(R.string.delete))
                         }
                     }
                 }
@@ -218,7 +219,7 @@ fun FilesScreen(
                             )
                             Spacer(Modifier.height(12.dp))
                             Text(
-                                text = "لا توجد ملفات مطابقة",
+                                text = stringResource(R.string.no_matching_files),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -254,12 +255,12 @@ fun FilesScreen(
     if (showMergeDialog) {
         AlertDialog(
             onDismissRequest = { showMergeDialog = false },
-            title = { Text("دمج المستندات المحددة") },
+            title = { Text(stringResource(R.string.merge_selected_title)) },
             text = {
                 OutlinedTextField(
                     value = mergeTitle,
                     onValueChange = { mergeTitle = it },
-                    label = { Text("اسم ملف PDF الجديد") },
+                    label = { Text(stringResource(R.string.new_pdf_name_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -272,11 +273,11 @@ fun FilesScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                 ) {
-                    Text("دمج الآن", color = Color(0xFF04211A))
+                    Text(stringResource(R.string.merge_now), color = Color(0xFF04211A))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showMergeDialog = false }) { Text("إلغاء") }
+                TextButton(onClick = { showMergeDialog = false }) { Text(stringResource(R.string.cancel)) }
             }
         )
     }
